@@ -62,17 +62,21 @@ button:disabled{opacity:.35;cursor:default}
  <button id="bPause" disabled>PAUSE</button>
  <button id="bReset" disabled>RESET</button>
 </div>
+<div class="row" id="shareRow" style="display:none"><button id="bLink">COPY FRIEND LINK</button></div>
 <div id="hint">KEEPS COUNTING EVEN IF YOU CLOSE THE PAGE · THE SOUND PLAYS WHILE THE PAGE IS OPEN</div>
 <script>
 var TOTAL=96*3600*1000,KEY='t96';
-var qs=new URLSearchParams(location.search),TEST=parseInt(qs.get('test')||'0',10)||0;
+var qs=new URLSearchParams(location.search),TEST=parseInt(qs.get('test')||'0',10)||0,
+    SHARE=parseInt(qs.get('e')||'',10)||0;
 var BANG=TEST?TEST*1000:TOTAL;
-var s=JSON.parse(localStorage.getItem(KEY)||'null')||{end:0,paused:0,left:BANG};
+if(SHARE)BANG=0;
+var s=SHARE?{end:SHARE,paused:0,left:0}:(JSON.parse(localStorage.getItem(KEY)||'null')||{end:0,paused:0,left:BANG});
 var last=-1,doneFired=false;
 var elT=document.getElementById('hhmmss'),elD=document.getElementById('dd'),
     elS=document.getElementById('state'),elM=document.getElementById('msg'),
     elA=document.getElementById('arc'),elF=document.getElementById('flash');
-var bS=document.getElementById('bStart'),bP=document.getElementById('bPause'),bR=document.getElementById('bReset');
+var bS=document.getElementById('bStart'),bP=document.getElementById('bPause'),bR=document.getElementById('bReset'),
+    bL=document.getElementById('bLink'),sRow=document.getElementById('shareRow');
 var C=2*Math.PI*92;elA.style.strokeDasharray=C;elA.style.strokeDashoffset=0;
 function pad(n){return(n<10?'0':'')+n}
 function fmt(ms){ms=Math.max(0,ms);var h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,sec=Math.floor(ms/1000)%60;
@@ -87,7 +91,7 @@ function paint(){var left=s.paused?s.left:Math.max(0,s.end-Date.now());
 var css=document.createElement('style');
 css.textContent='#ringWarn #hhmmss{color:var(--red);text-shadow:0 0 26px rgba(255,70,40,.5)}';
 document.head.appendChild(css);
-function done(){doneFired=true;elS.textContent='TIME COMPLETE';elM.textContent='THE 96 HOURS ARE OVER';
+function done(){if(SHARE){doneFired=true;elS.textContent='TIME COMPLETE';elM.textContent='THE 96 HOURS ARE OVER';elM.classList.add('done');elF.classList.add('on');gong();setInterval(gongTick,2400);return}doneFired=true;elS.textContent='TIME COMPLETE';elM.textContent='THE 96 HOURS ARE OVER';
  elM.classList.add('done');elF.classList.add('on');gong();
  setInterval(function(){if(!s.paused&&s.left<=0)gongTick()},2400)}
 function tick(){if(s.paused)return;paint();var left=s.end-Date.now();
@@ -120,8 +124,10 @@ bP.onclick=function(){if(s.end===0||doneFired)return;
  else{s.paused=1;s.left=Math.max(0,s.end-Date.now());elS.textContent='PAUSED'}
  localStorage.setItem(KEY,JSON.stringify(s));ui();paint()};
 bR.onclick=function(){s={end:0,paused:1,left:BANG};doneFired=false;localStorage.setItem(KEY,JSON.stringify(s));
- elM.textContent='';elM.classList.remove('done');elF.classList.remove('on');elS.textContent='STANDBY';ui();paint()};
-function ui(){var running=!s.paused&&s.end>0&&s.left>0&&!doneFired,paused=s.paused&&s.end>0&&s.left>0&&!doneFired;
+ elM.textContent='';elM.classList.remove('done');elF.classList.remove('on');elS.textContent=SHARE?'SHARED TIMER':'STANDBY';ui();paint()};
+function ui(){if(SHARE){bS.style.display=bP.style.display=bR.style.display='none';return}
+ sRow.style.display=(s.end>0&&s.left>0&&!doneFired)?'flex':'none';
+ var running=!s.paused&&s.end>0&&s.left>0&&!doneFired,paused=s.paused&&s.end>0&&s.left>0&&!doneFired;
  bS.disabled=false;bP.disabled=!(running||paused);bR.disabled=!(s.end>0||s.left<BANG)}
 if(s.end>0&&!s.paused){var l=s.end-Date.now();
  if(l<=0){s.paused=1;s.left=0;localStorage.setItem(KEY,JSON.stringify(s));
@@ -129,7 +135,14 @@ if(s.end>0&&!s.paused){var l=s.end-Date.now();
   var unlock=function(){if(!doneFired){doneFired=true;gong();elF.classList.add('on')}window.removeEventListener('pointerdown',unlock)};
   window.addEventListener('pointerdown',unlock)}
 }
-ui();paint();setInterval(tick,250);
+if(SHARE){var sl=SHARE-Date.now();
+ if(sl<=0){elS.textContent='TIME COMPLETE';elM.textContent='THE 96 HOURS ARE OVER';elM.classList.add('done');elF.classList.add('on');gong();
+  var un=function(){gong();window.removeEventListener('pointerdown',un)};window.addEventListener('pointerdown',un)}
+ else{setInterval(function(){paint();if(SHARE-Date.now()<=0&&!doneFired)done()},250)}}
+else setInterval(tick,250);
+if(bL)bL.onclick=function(){var u=location.origin+location.pathname+'?e='+s.end;
+ try{navigator.clipboard.writeText(u).then(function(){bL.textContent='LINK COPIED'});}catch(e){window.prompt('Send this link:',u)}
+};
 </script>
 </body>
 </html>
