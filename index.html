@@ -81,7 +81,7 @@ var C=2*Math.PI*92;elA.style.strokeDasharray=C;elA.style.strokeDashoffset=0;
 function pad(n){return(n<10?'0':'')+n}
 function fmt(ms){ms=Math.max(0,ms);var h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,sec=Math.floor(ms/1000)%60;
  return pad(h)+':'+pad(m)+':'+pad(sec)}
-function paint(){var left=s.paused?s.left:Math.max(0,s.end-Date.now());
+function paint(){var left=(s.end===0&&!s.paused)?s.left:(s.paused?s.left:Math.max(0,s.end-Date.now()));
  elT.textContent=fmt(left);
  var days=Math.floor(left/86400000);
  elD.textContent=days+' DAY'+(days===1?'':'S')+' · '+Math.floor(left/3600000)+' HOURS LEFT';
@@ -95,7 +95,7 @@ function done(){if(SHARE){doneFired=true;elS.textContent='TIME COMPLETE';elM.tex
  elM.classList.add('done');elF.classList.add('on');gong();
  setInterval(function(){if(!s.paused&&s.left<=0)gongTick()},2400)}
 function tick(){if(s.paused)return;paint();var left=s.end-Date.now();
- if(left<=0&&!doneFired){s.left=0;s.paused=1;localStorage.setItem(KEY,JSON.stringify(s));done()}}
+ if(s.end>0&&left<=0&&!doneFired){s.left=0;s.paused=1;localStorage.setItem(KEY,JSON.stringify(s));done()}}
 function gong(){try{var a=window.AC||(window.AC=new (window.AudioContext||window.webkitAudioContext)());
  if(a.state==='suspended')a.resume();
  [0,1.15,2.3].forEach(function(t){
