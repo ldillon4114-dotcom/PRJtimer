@@ -81,6 +81,7 @@ if(!SHARE&&s.bang)BANG=s.bang;
 if(!SHARE&&s.end===0){s.left=BANG;s.paused=0}
 var tickN=0;
 function save(){s.bang=BANG;localStorage.setItem(KEY,JSON.stringify(s))}
+function labelFor(ms){return ms%3600000===0?Math.round(ms/3600000)+' HOURS':'TIMER'}
 var last=-1,doneFired=false;
 var elT=document.getElementById('hhmmss'),elD=document.getElementById('dd'),
     elS=document.getElementById('state'),elM=document.getElementById('msg'),
@@ -152,11 +153,12 @@ var bE=document.getElementById('bEdit'),eP=document.getElementById('editPanel'),
 bE.onclick=function(){eP.style.display=eP.style.display==='flex'?'none':'flex'};
 bA.onclick=function(){var hh=parseInt(eH.value||'0',10)||0,mm=parseInt(eM.value||'0',10)||0,ms=hh*3600000+mm*60000;
  if(ms<=0)return;
- if(s.end===0){BANG=ms;s.left=ms;document.querySelector('h1').textContent=(ms%3600000===0?Math.round(ms/3600000)+' HOURS':'TIMER');elS.textContent='STANDBY'}
+ if(s.end===0){BANG=ms;s.left=ms;document.querySelector('h1').textContent=labelFor(ms);elS.textContent='STANDBY'}
  else{if(ms>BANG)BANG=ms;s.left=ms;if(!s.paused)s.end=Date.now()+ms;doneFired=false;
   elM.textContent='';elM.classList.remove('done');elF.classList.remove('on');
   elS.textContent=s.paused?'PAUSED':'COUNTING'}
  save();eP.style.display='none';ui();paint()};
+if(!SHARE)document.querySelector('h1').textContent=labelFor(BANG);
 elS.textContent=SHARE?'SHARED TIMER':((s.end>0&&!s.paused&&s.left>0&&!doneFired)?'COUNTING':(s.paused&&s.end>0&&s.left>0?'PAUSED':'STANDBY'));ui();paint();
 if(SHARE){var sl=SHARE-Date.now();
  if(sl<=0){elS.textContent='TIME COMPLETE';elM.textContent='THE 96 HOURS ARE OVER';elM.classList.add('done');elF.classList.add('on');gong();
