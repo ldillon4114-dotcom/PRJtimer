@@ -69,7 +69,7 @@ var TOTAL=96*3600*1000,KEY='t96';
 var qs=new URLSearchParams(location.search),TEST=parseInt(qs.get('test')||'0',10)||0,
     SHARE=parseInt(qs.get('e')||'',10)||0;
 var BANG=TEST?TEST*1000:TOTAL;
-if(SHARE)BANG=0;
+if(SHARE)BANG=TOTAL;
 var s=SHARE?{end:SHARE,paused:0,left:0}:(JSON.parse(localStorage.getItem(KEY)||'null')||{end:0,paused:0,left:BANG});
 var last=-1,doneFired=false;
 var elT=document.getElementById('hhmmss'),elD=document.getElementById('dd'),
@@ -135,13 +135,14 @@ if(s.end>0&&!s.paused){var l=s.end-Date.now();
   var unlock=function(){if(!doneFired){doneFired=true;gong();elF.classList.add('on')}window.removeEventListener('pointerdown',unlock)};
   window.addEventListener('pointerdown',unlock)}
 }
+elS.textContent=SHARE?'SHARED TIMER':'STANDBY';ui();paint();
 if(SHARE){var sl=SHARE-Date.now();
  if(sl<=0){elS.textContent='TIME COMPLETE';elM.textContent='THE 96 HOURS ARE OVER';elM.classList.add('done');elF.classList.add('on');gong();
   var un=function(){gong();window.removeEventListener('pointerdown',un)};window.addEventListener('pointerdown',un)}
  else{setInterval(function(){paint();if(SHARE-Date.now()<=0&&!doneFired)done()},250)}}
 else setInterval(tick,250);
 if(bL)bL.onclick=function(){var u=location.origin+location.pathname+'?e='+s.end;
- try{navigator.clipboard.writeText(u).then(function(){bL.textContent='LINK COPIED'});}catch(e){window.prompt('Send this link:',u)}
+ try{navigator.clipboard.writeText(u).then(function(){bL.textContent='LINK COPIED'},function(){window.prompt('Send this link:',u)});}catch(e){window.prompt('Send this link:',u)}
 };
 </script>
 </body>
