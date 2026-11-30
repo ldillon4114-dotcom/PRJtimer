@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>96 HOURS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--amb:#ffb347;--red:#ff5d3b;--ink:#f5ead8;--dim:#8a7f6e}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:#0a0a0c;color:var(--ink);font-family:'Share Tech Mono',monospace;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  background:
+   radial-gradient(ellipse 120% 60% at 50% -10%,rgba(255,120,40,.07),transparent 60%),
+   radial-gradient(ellipse 100% 70% at 50% 115%,rgba(120,30,10,.10),transparent 65%),#0a0a0c;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.65) 100%)}
+h1{font-family:Cinzel,serif;font-weight:900;font-size:clamp(17px,3.4vw,26px);letter-spacing:.42em;color:#c8b globalization;}
+h1{font-family:Cinzel,serif;font-weight:900;font-size:clamp(17px,3.4vw,26px);letter-spacing:.42em;color:#cdbb92;text-shadow:0 0 24px rgba(255,160,60,.25)}
+#state{margin-top:8px;font-size:clamp(11px,2.4vw,13px);letter-spacing:.34em;color:var(--dim)}
+#ring{position:relative;width:min(78vw,340px);height:min(78vw,340px);margin:3vh 0 1vh}
+#ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+#ring .bg{stroke:#1e1a16}
+#ring .fg{stroke:url(#g1);transition:stroke-dashoffset .4s linear}
+#time{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column}
+#hhmmss{font-size:clamp(44px,13vw,86px);color:var(--ink);text-shadow:0 0 22px rgba(255,160,70,.35),0 0 70px rgba(255,110,40,.18);letter-spacing:.04em}
+#dd{font-size:clamp(13px,3vw,17px);letter-spacing:.3em;color:var(--dim);margin-top:2px}
+#warn #hhmmss{color:var(--red);text-shadow:0 0 26px rgba(255,70,40,.5)}
+#flash{position:fixed;inset:0;pointer-events:none;background:rgba(255,60,30,.22);opacity:0}
+#flash.on{animation:fl .55s ease-out infinite}
+@keyframes fl{0%{opacity:.55}100%{opacity:0}}
+#msg{min-height:24px;margin-top:6px;font-size:clamp(12px,2.8vw,15px);letter-spacing:.28em;color:var(--amb);text-align:center}
+#msg.done{color:var(--red);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+.row{display:flex;gap:10px;margin-top:3.4vh;flex-wrap:wrap;justify-content:center}
+button{font-family:'Share Tech Mono',monospace;font-size:15px;letter-spacing:.22em;color:var(--ink);
+  background:linear-gradient(180deg,#221d18,#12100d);border:1px solid rgba(255,180,90,.35);border-radius:10px;
+  padding:14px 26px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+button:active{transform:translateY(1px)}
+#bStart{border-color:rgba(140,255,170,.5);color:#c9f7d8;box-shadow:0 6px 22px rgba(0,0,0,.6),0 0 22px rgba(60,220,140,.14)}
+button:disabled{opacity:.35;cursor:default}
+#hint{position:fixed;bottom:14px;font-size:10px;letter-spacing:.26em;color:#4c453a;text-align:center;padding:0 16px}
+</style>
+</head>
+<body>
+<div id="vig"></div><div id="flash"></div>
+<h1>96 HOURS</h1>
+<div id="state">STANDBY</div>
+<div id="ring"><svg viewBox="0 0 200 200">
+ <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="#ffcf7a"/><stop offset="1" stop-color="#ff5d3b"/></linearGradient></defs>
+ <circle class="bg" cx="100" cy="100" r="92" fill="none" stroke-width="5"/>
+ <circle class="fg" id="arc" cx="100" cy="100" r="92" fill="none" stroke-width="5" stroke-linecap="round"/>
+</svg>
+<div id="time"><div id="hhmmss">96:00:00</div><div id="dd">96 HOURS · 0 DAYS</div></div>
+</div>
+<div id="msg"></div>
+<div class="row">
+ <button id="bStart">START</button>
+ <button id="bPause" disabled>PAUSE</button>
+ <button id="bReset" disabled>RESET</button>
+</div>
+<div id="hint">KEEPS COUNTING EVEN IF YOU CLOSE THE PAGE · THE SOUND PLAYS WHILE THE PAGE IS OPEN</div>
+<script>
+var TOTAL=96*3600*1000,KEY='t96';
+var qs=new URLSearchParams(location.search),TEST=parseInt(qs.get('test')||'0',10)||0;
+var BANG=TEST?TEST*1000:TOTAL;
+var s=JSON.parse(localStorage.getItem(KEY)||'null')||{end:0,paused:0,left:BANG};
+var last=-1,doneFired=false;
+var elT=document.getElementById('hhmmss'),elD=document.getElementById('dd'),
+    elS=document.getElementById('state'),elM=document.getElementById('msg'),
+    elA=document.getElementById('arc'),elF=document.getElementById('flash');
+var bS=document.getElementById('bStart'),bP=document.getElementById('bPause'),bR=document.getElementById('bReset');
+var C=2*Math.PI*92;elA.style.strokeDasharray=C;elA.style.strokeDashoffset=0;
+function pad(n){return(n<10?'0':'')+n}
+function fmt(ms){ms=Math.max(0,ms);var h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,sec=Math.floor(ms/1000)%60;
+ return pad(h)+':'+pad(m)+':'+pad(sec)}
+function paint(){var left=s.paused?s.left:Math.max(0,s.end-Date.now());
+ elT.textContent=fmt(left);
+ var days=Math.floor(left/86400000);
+ elD.textContent=days+' DAY'+(days===1?'':'S')+' · '+Math.floor(left/3600000)+' HOURS LEFT';
+ elA.style.strokeDashoffset=C*(1-Math.max(0,Math.min(1,left/BANG)));
+ var warn=left<=3600000&&left>0;document.getElementById('ring').id=warn?'ringWarn':'ring';
+ elT.id=warn?'warnTime':'hhmmss';}
+var css=document.createElement('style');
+css.textContent='#ringWarn #hhmmss{color:var(--red);text-shadow:0 0 26px rgba(255,70,40,.5)}';
+document.head.appendChild(css);
+function done(){doneFired=true;elS.textContent='TIME COMPLETE';elM.textContent='THE 96 HOURS ARE OVER';
+ elM.classList.add('done');elF.classList.add('on');gong();
+ setInterval(function(){if(!s.paused&&s.left<=0)gongTick()},2400)}
+function tick(){if(s.paused)return;paint();var left=s.end-Date.now();
+ if(left<=0&&!doneFired){s.left=0;s.paused=1;localStorage.setItem(KEY,JSON.stringify(s));done()}}
+function gong(){try{var a=window.AC||(window.AC=new (window.AudioContext||window.webkitAudioContext)());
+ if(a.state==='suspended')a.resume();
+ [0,1.15,2.3].forEach(function(t){
+  [82,164,247,410].forEach(function(f,i){
+   var o=a.createOscillator(),g=a.createGain();
+   o.type=i===0?'sine':'triangle';o.frequency.value=f*(i===3?.5:1);
+   g.gain.setValueAtTime(0,a.currentTime+t);
+   g.gain.linearRampToValueAtTime([.5,.22,.1,.05][i]/2,a.currentTime+t+.02);
+   g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t+2.2);
+   o.connect(g).connect(a.destination);o.start(a.currentTime+t);o.stop(a.currentTime+t+2.3)});
+  var n=a.createBufferSource(),b=a.createBuffer(1,4410,44100),d=b.getChannelData(0);
+  for(var j=0;j<4410;j++)d[j]=(Math.random()*2-1)*Math.pow(1-j/4410,3);
+  n.buffer=b;var ng=a.createGain();ng.gain.setValueAtTime(.05,a.currentTime+t);
+  ng.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t+.3);
+  n.connect(ng).connect(a.destination);n.start(a.currentTime+t)})}catch(e){}}
+var gongBusy=false;
+function gongTick(){if(gongBusy)return;gongBusy=true;setTimeout(function(){gongBusy=false},2300)}
+bS.onclick=function(){window.AC&&window.AC.resume&&window.AC.resume();
+ if(s.paused&&s.left>0&&s.end===0&&s.left===BANG){}
+ if(s.end===0||s.left<=0){s.end=Date.now()+BANG;s.paused=0;s.left=BANG;doneFired=false;
+  elM.textContent='';elM.classList.remove('done');elF.classList.remove('on')}
+ else if(s.paused){s.paused=0;s.end=Date.now()+s.left}
+ localStorage.setItem(KEY,JSON.stringify(s));ui();tick()};
+bP.onclick=function(){if(s.end===0||doneFired)return;
+ if(s.paused){s.paused=0;s.end=Date.now()+s.left;elS.textContent='COUNTING'}
+ else{s.paused=1;s.left=Math.max(0,s.end-Date.now());elS.textContent='PAUSED'}
+ localStorage.setItem(KEY,JSON.stringify(s));ui();paint()};
+bR.onclick=function(){s={end:0,paused:1,left:BANG};doneFired=false;localStorage.setItem(KEY,JSON.stringify(s));
+ elM.textContent='';elM.classList.remove('done');elF.classList.remove('on');elS.textContent='STANDBY';ui();paint()};
+function ui(){var running=!s.paused&&s.end>0&&s.left>0&&!doneFired,paused=s.paused&&s.end>0&&s.left>0&&!doneFired;
+ bS.disabled=false;bP.disabled=!(running||paused);bR.disabled=!(s.end>0||s.left<BANG)}
+if(s.end>0&&!s.paused){var l=s.end-Date.now();
+ if(l<=0){s.paused=1;s.left=0;localStorage.setItem(KEY,JSON.stringify(s));
+  elS.textContent='TIME COMPLETE';elM.textContent='THE 96 HOURS ARE OVER';elM.classList.add('done');
+  var unlock=function(){if(!doneFired){doneFired=true;gong();elF.classList.add('on')}window.removeEventListener('pointerdown',unlock)};
+  window.addEventListener('pointerdown',unlock)}
+}
+ui();paint();setInterval(tick,250);
+</script>
+</body>
+</html>
