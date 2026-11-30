@@ -157,7 +157,7 @@ bA.onclick=function(){var hh=parseInt(eH.value||'0',10)||0,mm=parseInt(eM.value|
   elM.textContent='';elM.classList.remove('done');elF.classList.remove('on');
   elS.textContent=s.paused?'PAUSED':'COUNTING'}
  save();eP.style.display='none';ui();paint()};
-elS.textContent=SHARE?'SHARED TIMER':'STANDBY';ui();paint();
+elS.textContent=SHARE?'SHARED TIMER':((s.end>0&&!s.paused&&s.left>0&&!doneFired)?'COUNTING':(s.paused&&s.end>0&&s.left>0?'PAUSED':'STANDBY'));ui();paint();
 if(SHARE){var sl=SHARE-Date.now();
  if(sl<=0){elS.textContent='TIME COMPLETE';elM.textContent='THE 96 HOURS ARE OVER';elM.classList.add('done');elF.classList.add('on');gong();
   var un=function(){gong();window.removeEventListener('pointerdown',un)};window.addEventListener('pointerdown',un)}
