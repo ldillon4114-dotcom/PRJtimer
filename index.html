@@ -115,7 +115,7 @@ var gongBusy=false;
 function gongTick(){if(gongBusy)return;gongBusy=true;setTimeout(function(){gongBusy=false},2300)}
 bS.onclick=function(){window.AC&&window.AC.resume&&window.AC.resume();
  if(s.paused&&s.left>0&&s.end===0&&s.left===BANG){}
- if(s.end===0||s.left<=0){s.end=Date.now()+BANG;s.paused=0;s.left=BANG;doneFired=false;
+ if(s.end===0||s.left<=0){s.end=Date.now()+BANG;s.paused=0;s.left=BANG;doneFired=false;elS.textContent='COUNTING';
   elM.textContent='';elM.classList.remove('done');elF.classList.remove('on')}
  else if(s.paused){s.paused=0;s.end=Date.now()+s.left}
  localStorage.setItem(KEY,JSON.stringify(s));ui();tick()};
