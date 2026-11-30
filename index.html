@@ -41,6 +41,9 @@ button{font-family:'Share Tech Mono',monospace;font-size:15px;letter-spacing:.22
 button:active{transform:translateY(1px)}
 #bStart{border-color:rgba(140,255,170,.5);color:#c9f7d8;box-shadow:0 6px 22px rgba(0,0,0,.6),0 0 22px rgba(60,220,140,.14)}
 button:disabled{opacity:.35;cursor:default}
+#editPanel{display:none;gap:8px;margin-top:10px;justify-content:center;align-items:center}
+#editPanel input{font-family:'Share Tech Mono',monospace;font-size:15px;letter-spacing:.1em;color:var(--ink);background:#16130f;border:1px solid rgba(255,180,90,.35);border-radius:8px;padding:10px 6px;width:74px;text-align:center}
+#editPanel button{padding:12px 20px}
 #hint{position:fixed;bottom:14px;font-size:10px;letter-spacing:.26em;color:#4c453a;text-align:center;padding:0 16px}
 </style>
 </head>
@@ -63,6 +66,8 @@ button:disabled{opacity:.35;cursor:default}
  <button id="bReset" disabled>RESET</button>
 </div>
 <div class="row" id="shareRow" style="display:none"><button id="bLink">COPY FRIEND LINK</button></div>
+<div class="row"><button id="bEdit">EDIT TIMER</button></div>
+<div id="editPanel"><input id="eH" type="number" inputmode="numeric" min="0" placeholder="HRS"><input id="eM" type="number" inputmode="numeric" min="0" max="59" placeholder="MIN"><button id="bApply">SET</button></div>
 <div id="hint">KEEPS COUNTING EVEN IF YOU CLOSE THE PAGE · THE SOUND PLAYS WHILE THE PAGE IS OPEN</div>
 <script>
 var TOTAL=96*3600*1000,KEY='t96';
@@ -70,7 +75,12 @@ var qs=new URLSearchParams(location.search),TEST=parseInt(qs.get('test')||'0',10
     SHARE=parseInt(qs.get('e')||'',10)||0;
 var BANG=TEST?TEST*1000:TOTAL;
 if(SHARE)BANG=TOTAL;
-var s=SHARE?{end:SHARE,paused:0,left:0}:(JSON.parse(localStorage.getItem(KEY)||'null')||{end:0,paused:0,left:BANG});
+var raw=null;try{raw=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+var s=SHARE?{end:SHARE,paused:0,left:0}:(raw||{end:0,paused:0,left:BANG});
+if(!SHARE&&s.bang)BANG=s.bang;
+if(!SHARE&&s.end===0){s.left=BANG;s.paused=0}
+var tickN=0;
+function save(){s.bang=BANG;localStorage.setItem(KEY,JSON.stringify(s))}
 var last=-1,doneFired=false;
 var elT=document.getElementById('hhmmss'),elD=document.getElementById('dd'),
     elS=document.getElementById('state'),elM=document.getElementById('msg'),
@@ -95,7 +105,7 @@ function done(){if(SHARE){doneFired=true;elS.textContent='TIME COMPLETE';elM.tex
  elM.classList.add('done');elF.classList.add('on');gong();
  setInterval(function(){if(!s.paused&&s.left<=0)gongTick()},2400)}
 function tick(){if(s.paused)return;paint();var left=s.end-Date.now();
- if(s.end>0&&left<=0&&!doneFired){s.left=0;s.paused=1;localStorage.setItem(KEY,JSON.stringify(s));done()}}
+ if(s.end>0&&left<=0&&!doneFired){s.left=0;s.paused=1;save();done()}}
 function gong(){try{var a=window.AC||(window.AC=new (window.AudioContext||window.webkitAudioContext)());
  if(a.state==='suspended')a.resume();
  [0,1.15,2.3].forEach(function(t){
@@ -118,29 +128,41 @@ bS.onclick=function(){window.AC&&window.AC.resume&&window.AC.resume();
  if(s.end===0||s.left<=0){s.end=Date.now()+BANG;s.paused=0;s.left=BANG;doneFired=false;elS.textContent='COUNTING';
   elM.textContent='';elM.classList.remove('done');elF.classList.remove('on')}
  else if(s.paused){s.paused=0;s.end=Date.now()+s.left}
- localStorage.setItem(KEY,JSON.stringify(s));ui();tick()};
+ save();ui();tick()};
 bP.onclick=function(){if(s.end===0||doneFired)return;
  if(s.paused){s.paused=0;s.end=Date.now()+s.left;elS.textContent='COUNTING'}
  else{s.paused=1;s.left=Math.max(0,s.end-Date.now());elS.textContent='PAUSED'}
- localStorage.setItem(KEY,JSON.stringify(s));ui();paint()};
-bR.onclick=function(){s={end:0,paused:1,left:BANG};doneFired=false;localStorage.setItem(KEY,JSON.stringify(s));
+ save();ui();paint()};
+bR.onclick=function(){s={end:0,paused:1,left:BANG};doneFired=false;save();
  elM.textContent='';elM.classList.remove('done');elF.classList.remove('on');elS.textContent=SHARE?'SHARED TIMER':'STANDBY';ui();paint()};
-function ui(){if(SHARE){bS.style.display=bP.style.display=bR.style.display='none';return}
+function ui(){if(SHARE){bS.style.display=bP.style.display=bR.style.display=bE.style.display='none';return}
  sRow.style.display=(s.end>0&&s.left>0&&!doneFired)?'flex':'none';
  var running=!s.paused&&s.end>0&&s.left>0&&!doneFired,paused=s.paused&&s.end>0&&s.left>0&&!doneFired;
  bS.disabled=false;bP.disabled=!(running||paused);bR.disabled=!(s.end>0||s.left<BANG)}
 if(s.end>0&&!s.paused){var l=s.end-Date.now();
- if(l<=0){s.paused=1;s.left=0;localStorage.setItem(KEY,JSON.stringify(s));
+ if(l<=0){s.paused=1;s.left=0;save();
   elS.textContent='TIME COMPLETE';elM.textContent='THE 96 HOURS ARE OVER';elM.classList.add('done');
   var unlock=function(){if(!doneFired){doneFired=true;gong();elF.classList.add('on')}window.removeEventListener('pointerdown',unlock)};
   window.addEventListener('pointerdown',unlock)}
 }
+window.addEventListener('pagehide',function(){if(!SHARE)save()});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&!SHARE)save()});
+var bE=document.getElementById('bEdit'),eP=document.getElementById('editPanel'),
+    eH=document.getElementById('eH'),eM=document.getElementById('eM'),bA=document.getElementById('bApply');
+bE.onclick=function(){eP.style.display=eP.style.display==='flex'?'none':'flex'};
+bA.onclick=function(){var hh=parseInt(eH.value||'0',10)||0,mm=parseInt(eM.value||'0',10)||0,ms=hh*3600000+mm*60000;
+ if(ms<=0)return;
+ if(s.end===0){BANG=ms;s.left=ms;document.querySelector('h1').textContent=(ms%3600000===0?Math.round(ms/3600000)+' HOURS':'TIMER');elS.textContent='STANDBY'}
+ else{if(ms>BANG)BANG=ms;s.left=ms;if(!s.paused)s.end=Date.now()+ms;doneFired=false;
+  elM.textContent='';elM.classList.remove('done');elF.classList.remove('on');
+  elS.textContent=s.paused?'PAUSED':'COUNTING'}
+ save();eP.style.display='none';ui();paint()};
 elS.textContent=SHARE?'SHARED TIMER':'STANDBY';ui();paint();
 if(SHARE){var sl=SHARE-Date.now();
  if(sl<=0){elS.textContent='TIME COMPLETE';elM.textContent='THE 96 HOURS ARE OVER';elM.classList.add('done');elF.classList.add('on');gong();
   var un=function(){gong();window.removeEventListener('pointerdown',un)};window.addEventListener('pointerdown',un)}
  else{setInterval(function(){paint();if(SHARE-Date.now()<=0&&!doneFired)done()},250)}}
-else setInterval(tick,250);
+else setInterval(function(){tick();if(!SHARE&&tickN++%120===0)save()},250);
 if(bL)bL.onclick=function(){var u=location.origin+location.pathname+'?e='+s.end;
  try{navigator.clipboard.writeText(u).then(function(){bL.textContent='LINK COPIED'},function(){window.prompt('Send this link:',u)});}catch(e){window.prompt('Send this link:',u)}
 };
